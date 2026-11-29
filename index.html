@@ -60,6 +60,7 @@
   .fases-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;}
   .fases-tit{font-size:15.5px;color:var(--ink);}
   .fases-tit b{color:var(--amber);}
+  .fases-gr{color:#a8b0aa;}
   .fases-pct{font-size:13px;color:#a8b0aa;}
   .fases-acts{display:flex;align-items:center;gap:10px;}
   .fases-acts .btnMini{padding:4px 10px;font-size:13px;}
@@ -71,6 +72,8 @@
   .barra-seg{height:4px;border-radius:2px;overflow:hidden;}
   .barra-lleno{height:100%;border-radius:2px;transition:width .3s;}
   .fases-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;}
+  .g-coral.fase-caja{color:#b5502a;} .g-amber.fase-caja{color:#9a7b1e;}
+  .g-blue.fase-caja{color:#3a5a8c;}  .g-teal.fase-caja{color:#2f6d6a;}
   .fase-caja{border-radius:8px;padding:12px 14px 14px;}
   .fase-rot{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:600;
             letter-spacing:.1em;margin-bottom:10px;}
@@ -129,6 +132,14 @@
   .tree-item.l4{background:#f7f8f5;border-left:3px solid #8a6d1f;}
   .tree-item.l5{background:#fafbf9;border-left:3px solid #3a6ea5;}
   .tree-head{display:flex;align-items:center;gap:8px;font-size:16px;}
+  /* En pantallas estrechas, cinco niveles de sangría dejaban el botón de
+     borrar fuera del ancho y era la página entera la que se desplazaba.
+     Con menos relleno y permitiendo que la fila salte de línea, cabe. */
+  @media(max-width:640px){
+    .tree-item{padding:8px 7px;}
+    .tree-head{flex-wrap:wrap;}
+    .tree-text{min-width:0;}
+  }
   .tree-text{flex:1;}
   /* El rótulo se edita en el sitio: se marca con un subrayado punteado al
      pasar el cursor para que se note que es editable. */
@@ -155,6 +166,10 @@
   /* El diagrama se muestra siempre a tamaño real y el contenedor se desplaza
      de lado si no cabe. Escalarlo al ancho disponible achica el texto: al 78%
      de un escritorio queda en 9.7 px y en un celular, en 4 px. */
+  /* El diagrama es ancho por naturaleza. Sin una caja con scroll propio
+     empujaba toda la página a lo ancho en pantallas pequeñas: el alumno
+     arrastraba la página entera en vez del diagrama. */
+  #net-wrap{overflow-x:auto;}
   #net-wrap svg{display:block;max-width:none;height:auto;}
   .net-vacio{padding:34px 16px;text-align:center;font-size:15.5px;color:#8a948f;
              border:1px dashed var(--line);border-radius:4px;background:#fafbf9;}
@@ -184,6 +199,63 @@
   .ejc-bloque{margin:12px 0;}
   .ejc-rot{font-size:12.5px;font-weight:600;letter-spacing:.06em;color:var(--amber);
            text-transform:uppercase;margin-bottom:5px;}
+
+  /* ── Ancho por paso ──────────────────────────────────────────────────
+     Los pasos 1 a 3 son textos largos (objetivos, programa, proyectos) y se
+     quedan en el ancho estrecho, que es donde se leen bien. Del 4 al 7 hay
+     árboles y tablas de muchas columnas, y ahí el ancho fijo de 960px era el
+     que ahogaba el contenido: se les deja usar la pantalla. La barra del
+     grupo acompaña para que no quede un escalón entre ambas. */
+  /* Dentro de la red, TODO comparte ancho: título, barra del grupo y
+     tarjeta. Antes la tarjeta se salía de su contenedor con un transform y
+     el título quedaba desalineado respecto a ella. El ancho de lectura no
+     se controla aquí sino en los bloques de texto (.cv-bloque), que es
+     donde de verdad importa que la línea no se alargue. */
+  body.enRed .wrap{max-width:min(1360px, calc(100vw - 40px));}
+
+  /* ── Cabecera dentro de la red ───────────────────────────────────────
+     El título y la bajada orientan en la portada y al registrar el grupo.
+     Una vez dentro de la herramienta se repetían en los siete pasos y
+     empujaban el trabajo fuera de pantalla: se encogen a una línea. */
+  body.enRed .wrap > .kicker{font-size:11px;margin-bottom:2px;}
+  body.enRed .wrap > h1{font-size:21px;margin:0 0 2px;}
+  body.enRed .wrap > .sub{display:none;}
+
+  /* ── Navegador de pasos ──────────────────────────────────────────────
+     Antes eran cuatro cajas de color apiladas en rejilla: ocupaban 444px
+     y dejaban la última fila con dos tercios vacíos. Ahora es una sola
+     franja; el color se queda en el filete de cada grupo y en la píldora
+     activa, que es donde de verdad informa. */
+  .fases-rail{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-start;}
+  .fases-rail .fase-caja{background:none;padding:0;border-radius:0;
+                         border-top:2px solid currentColor;padding-top:7px;}
+  .fases-rail .fase-rot{margin-bottom:7px;font-size:11px;letter-spacing:.09em;}
+  .fases-rail .fase-punto{display:none;}
+  .fases-rail .pill{padding:4px 11px 4px 4px;font-size:14px;}
+  .fases-rail .pill-n{width:21px;height:21px;font-size:12px;}
+  .fases-rail .pill-t{white-space:nowrap;}
+  .fases-rail .pill-b{font-size:10px;padding:2px 6px;}
+  @media(max-width:700px){ .fases-rail .pill-t{display:none;} }
+
+  /* La primera columna del canvas queda fija al desplazar: son 12 columnas y
+     sin esto, al llegar al producto ya no se sabe de qué objetivo venía. */
+  .cvf th:first-child{position:sticky;left:0;z-index:3;}
+  .cvf td:first-child{position:sticky;left:0;z-index:1;
+                      box-shadow:1px 0 0 #e8e6df;}
+  .cvf tr.cvf-g td:first-child{box-shadow:none;}
+
+  /* Objetivos, programa y proyectos son texto largo: por mucho ancho que
+     haya, la línea se corta donde se sigue leyendo cómodo. El canvas final
+     (cv-b5/cv-b6) no entra aquí: es tabla y quiere todo el ancho. */
+  #cv-b1,#cv-b2,#cv-b3,#cv-b4{max-width:900px;}
+
+  /* Plegado de enfoques */
+  .enfPleg{background:none;border:none;cursor:pointer;color:var(--teal);
+           font-size:14px;line-height:1;padding:2px 5px;margin-right:2px;flex-shrink:0;}
+  .enfPleg:hover{color:var(--ink);}
+  .enf-resumen{font-size:13px;color:#8a948f;cursor:pointer;
+               padding:4px 0 2px 26px;}
+  .enf-resumen:hover{color:var(--teal);}
 
   /* canvas consolidado */
   .cvf-wrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:4px;background:#fff;}
@@ -532,6 +604,8 @@
         <div class="net-toolbar">
           <span id="net-resumen" class="net-resumen"></span>
           <span style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="ejBtn" onclick="plegarTodosEnfoques(true)">plegar todos</button>
+            <button class="ejBtn" onclick="plegarTodosEnfoques(false)">desplegar todos</button>
             <button class="ejBtn" onclick="toggleEjemploRed()">ver ejemplo</button>
             <button class="btnMini" id="btn-png" onclick="descargarPNG()">⬇ Descargar PNG</button>
           </span>
@@ -3975,15 +4049,56 @@ function nombreArchivoPNG_(){
   if(grupo.numero_grupo) partes.push('grupo' + grupo.numero_grupo);
   return partes.join('_').replace(/[^\w\-]/g,'-') + '.png';
 }
+/* Qué enfoques están plegados. Es estado de vista: no se guarda con la red,
+   igual que el plegado de categorías del Ishikawa en Planteamiento. */
+var ENF_PLEG = {};
+
+function cuentaEnfoque_(e){
+  var nc = (e.conceptos||[]).length, np = 0, nh = 0, nd = 0;
+  (e.conceptos||[]).forEach(function(c){
+    var procs = c.procs || c.instrumentos || [];
+    np += procs.length;
+    procs.forEach(function(pr){
+      var hs = (pr && pr.herrs) || []; nh += hs.length;
+      hs.forEach(function(h){ nd += ((h && h.prods) || []).length; });
+    });
+  });
+  var partes = [];
+  partes.push(nc + (nc === 1 ? ' etapa' : ' etapas'));
+  if(np) partes.push(np + (np === 1 ? ' procedimiento' : ' procedimientos'));
+  if(nh) partes.push(nh + (nh === 1 ? ' herramienta' : ' herramientas'));
+  if(nd) partes.push(nd + (nd === 1 ? ' producto' : ' productos'));
+  return partes.join(' · ');
+}
+
+function plegarEnfoque(id){
+  ENF_PLEG[id] = !ENF_PLEG[id];
+  renderNetwork();
+}
+
+function plegarTodosEnfoques(v){
+  data.forEach(function(e){ ENF_PLEG[e.id] = v; });
+  renderNetwork();
+}
+
 function buildNetEnfoque(e){
   var wrap = document.createElement('div'); wrap.className = 'tree-item l1';
   wrap.id = 'enf-' + e.id;   // destino del vínculo «ir» de una etapa desprendida
   if(esEnfoqueDesprendido_(e)) wrap.classList.add('enf-desprendido');
   /* La asociación con el proyecto se declara aquí, en el paso 4, cuando ya
      existen los proyectos (paso 3) y el enfoque se está construyendo. */
-  wrap.appendChild(makeHead('dot-purple', e.text, e.conceptos.length + ' conc',
+  var cab = makeHead('dot-purple', e.text, e.conceptos.length + ' conc',
     function(){ removeEnfoque(e.id); },
-    function(t){ e.text = t; renderAll(); }));
+    function(t){ e.text = t; renderAll(); });
+  if((e.conceptos||[]).length){
+    var tg = document.createElement('button');
+    tg.className = 'enfPleg';
+    tg.textContent = ENF_PLEG[e.id] ? '▸' : '▾';
+    tg.title = ENF_PLEG[e.id] ? 'Abrir este enfoque' : 'Plegar este enfoque';
+    tg.addEventListener('click', function(ev){ ev.stopPropagation(); plegarEnfoque(e.id); });
+    cab.insertBefore(tg, cab.firstChild);
+  }
+  wrap.appendChild(cab);
 
 
   /* De dónde salió, cuando se desprendió de una etapa de otro enfoque. */
@@ -4086,7 +4201,20 @@ function buildNetEnfoque(e){
     }
   }
   wrap.appendChild(makeAddRow('Agregar concepto (etapa)…', function(v){ addConcepto(e.id, v); }));
-  wrap.appendChild(makeChildren(e.conceptos, function(c){ return buildNetConcepto(e.id, c); }));
+  /* Plegado: con varios enfoques desarrollados hasta producto, el paso 6
+     pasaba de los 7000px de alto y no había forma de cerrar lo ya terminado. */
+  var plegado = !!ENF_PLEG[e.id];
+  var hijos = makeChildren(e.conceptos, function(c){ return buildNetConcepto(e.id, c); });
+  if(plegado){
+    hijos.style.display = 'none';
+    var res = document.createElement('div');
+    res.className = 'enf-resumen';
+    res.textContent = cuentaEnfoque_(e) + ' · pulsa para abrir';
+    res.addEventListener('click', function(){ plegarEnfoque(e.id); });
+    wrap.appendChild(res);
+  }
+  wrap.appendChild(hijos);
+  if(plegado) wrap.classList.add('enf-plegado');
   return wrap;
 }
 function buildNetConcepto(eid, c){
@@ -4409,13 +4537,13 @@ var GRUPOS = [
       { n:3, nom:'Proyectos',  vista:'canvas' }
   ]},
   { rot:'QUÉ SE ESTUDIA', tono:'g-amber', pasos:[
-      { n:4, nom:'Enfoques y conceptos', vista:'network', nivel:2 }
+      { n:4, nom:'Enfoques y conceptos', corto:'Enfoques', vista:'network', nivel:2 }
   ]},
   { rot:'QUÉ SE PREGUNTA', tono:'g-blue', pasos:[
-      { n:5, nom:'Preguntas y autores', vista:'table' }
+      { n:5, nom:'Preguntas y autores', corto:'Preguntas', vista:'table' }
   ]},
   { rot:'CÓMO SE RESPONDE', tono:'g-teal', pasos:[
-      { n:6, nom:'Procedimientos, herramientas y productos', vista:'network', nivel:5 },
+      { n:6, nom:'Procedimientos, herramientas y productos', corto:'Procedimientos', vista:'network', nivel:5 },
       { n:7, nom:'Canvas', vista:'canvas', badge:'FIN' }
   ]}
 ];
@@ -4479,7 +4607,17 @@ function switchView(view, desdePaso){
     if(view === 'network') nivelRed = 2;
   }
   if(view === 'canvas') mostrarBloquesCanvas_();
+  ajustarAncho_();
   renderFases();
+}
+
+/* Del paso 4 en adelante el contenido necesita ancho; antes, no. */
+function ajustarAncho_(){
+  var card = document.getElementById('appCard');
+  /* La cabecera grande y el ancho estrecho solo valen antes de entrar a la
+     red; dentro, el título se encoge y la caja usa la pantalla. */
+  document.body.classList.toggle('enRed',
+    !!(card && card.style.display !== 'none'));
 }
 
 function renderFases(){
@@ -4491,7 +4629,8 @@ function renderFases(){
 
   var h = '<div class="fases-head">'+
             '<span class="fases-tit">Paso <b>'+pasoActual+'</b> de '+TOTAL_PASOS+
-              ' · '+esc(rotGrupo.charAt(0)+rotGrupo.slice(1).toLowerCase())+'</span>'+
+              ' · '+esc(r ? r.paso.nom : '')+
+              '<span class="fases-gr"> · '+esc(rotGrupo.charAt(0)+rotGrupo.slice(1).toLowerCase())+'</span></span>'+
             '<span class="fases-acts">'+
               '<button class="btnMini" id="btn-recargar" onclick="recargarRed()" '+
                 'title="Vuelve a traer la red guardada en el servidor">↻ Actualizar</button>'+
@@ -4508,7 +4647,7 @@ function renderFases(){
            '<div class="barra-lleno" style="width:'+(hechos/g.pasos.length*100)+'%;"></div>'+
          '</div>';
   });
-  h += '</div><div class="fases-grid">';
+  h += '</div><div class="fases-rail">';
 
   GRUPOS.forEach(function(g){
     h += '<div class="fase-caja '+g.tono+'">'+
@@ -4516,9 +4655,9 @@ function renderFases(){
            '<div class="fase-pills">';
     g.pasos.forEach(function(p){
       var act = p.n === pasoActual;
-      h += '<button class="pill'+(act?' pill-on':'')+'" onclick="irAPaso('+p.n+')">'+
+      h += '<button class="pill'+(act?' pill-on':'')+'" title="'+esc(p.nom)+'" onclick="irAPaso('+p.n+')">'+
              '<span class="pill-n">'+p.n+'</span>'+
-             '<span class="pill-t">'+esc(p.nom)+'</span>'+
+             '<span class="pill-t">'+esc(p.corto || p.nom)+'</span>'+
              (p.badge ? '<span class="pill-b">'+esc(p.badge)+'</span>' : '')+
            '</button>';
     });
