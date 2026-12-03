@@ -258,6 +258,17 @@
   .enf-resumen:hover{color:var(--teal);}
 
   /* canvas consolidado */
+  .rsBox{border:1px solid var(--line);border-radius:6px;background:#fbfcfb;padding:10px 14px;margin:0 0 12px;}
+  .rsTit{font-weight:700;font-size:14px;margin-bottom:6px;}
+  .rsFila{display:flex;align-items:baseline;gap:8px;padding:5px 0;border-top:1px dashed #e3e7e1;font-size:14px;line-height:1.45;}
+  .rsFila:first-of-type{border-top:none;}
+  .rsPaso{flex:0 0 22px;height:22px;border-radius:50%;background:#e8ece7;color:#42504a;font-size:12px;font-weight:700;
+          display:inline-flex;align-items:center;justify-content:center;}
+  .rsOk{color:#1d6f42;font-weight:700;flex:0 0 12px;} .rsNo{color:#b4552f;font-weight:700;flex:0 0 12px;}
+  .rsNom{flex:0 0 250px;font-weight:600;}
+  .rsTxt{flex:1;color:#42504a;}
+  .rsAviso{display:block;color:#9a3b2c;font-size:13px;margin-top:2px;}
+  @media(max-width:700px){ .rsNom{flex-basis:100%;} .rsFila{flex-wrap:wrap;} }
   .cvf-wrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:4px;background:#fff;}
   .cvf{border-collapse:collapse;font-size:13.5px;min-width:1500px;}
   .cvf th{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;font-weight:500;
@@ -692,7 +703,7 @@
               <button class="btnMini" onclick="descargarCanvasCSV()">⬇ Descargar CSV</button>
             </span>
           </div>
-          <p class="note" style="margin:4px 0 8px;">Aquí no se escribe nada: el canvas se arma solo con todo lo construido en los pasos anteriores. Cada fila recorre la cadena completa, desde el objetivo hasta el producto.</p>
+          <p class="note" style="margin:4px 0 8px;">Aquí no se escribe nada: el canvas se arma solo con todo lo construido en los <b>pasos 1 al 6</b>. Cada fila recorre la cadena completa: objetivo, programa, proyecto, enfoque, etapa con sus autores, pregunta, procedimiento, herramienta y producto.</p>
           <div class="ejBox" id="ej-canvas" style="display:none;"></div>
           <div id="cv-final"></div>
         </div>
@@ -1490,6 +1501,8 @@ var CANVAS_COLS = [
   ['Proyecto',              'proy'],
   ['Metodología de solución','enf'],
   ['Etapa',                 'con'],
+  ['Autores (respaldo)',    'aut'],
+  ['Pregunta',              'preg'],
   ['Sub etapa',             'proc'],
   ['Herramienta',           'herr'],
   ['Producto / entregable', 'prod']
@@ -1510,10 +1523,20 @@ function filasCanvas_(){
          contaran el mismo trabajo dos veces. */
       var hijoDe = enfoquePorId_(c.desarrolladoEnId);
       var txtCon = c.text + (hijoDe ? ' → se desarrolla en «' + hijoDe.text + '»' : '');
-      var fc = Object.assign({}, base, { con:txtCon });
-      if(!(c.procs||[]).length){ filas.push(fc); return; }
+      /* Paso 5: los autores respaldan la etapa entera; cada pregunta va en la
+         fila del procedimiento que la responde. Si un procedimiento no está
+         enlazado a una pregunta, se muestran las de la etapa para que no se
+         pierda nada de lo trabajado. */
+      var qs = c.preguntas || [];
+      var todasQ = qs.map(function(q){ return q.text; }).filter(Boolean).join(' · ');
+      var fc = Object.assign({}, base, {
+        con: txtCon,
+        aut: (c.autores||[]).map(function(a){ return a.text; }).filter(Boolean).join(' · ')
+      });
+      if(!(c.procs||[]).length){ filas.push(Object.assign({}, fc, { preg: todasQ })); return; }
       c.procs.forEach(function(pc){
-        var fp = Object.assign({}, fc, { proc:pc.text });
+        var q = pc.preguntaId ? qs.filter(function(x){ return x.id === pc.preguntaId; })[0] : null;
+        var fp = Object.assign({}, fc, { preg: q ? q.text : todasQ, proc:pc.text });
         if(!(pc.herrs||[]).length){ filas.push(fp); return; }
         pc.herrs.forEach(function(hh){
           var fh = Object.assign({}, fp, { herr:hh.text });
@@ -1554,6 +1577,59 @@ function filasCanvas_(){
   return filas;
 }
 
+/* De dónde sale el canvas: lo que aporta cada paso y lo que quedó fuera */
+function resumenCanvas_(){
+  var oes = canvasExp.especificos || [], pys = canvasExp.proyectos || [];
+  var nE = 0, nAdop = 0, sinAdoptar = [], nC = 0, nQ = 0, nA = 0, nP = 0, nH = 0, nD = 0;
+  var pSinQ = 0, hSinD = 0;
+  data.forEach(function(e){
+    nE++;
+    var adoptado = e.objetivoId === OBJ_GENERAL ||
+                   (e.proyectoId && pys.some(function(py){ return py.id === e.proyectoId; }));
+    if(adoptado) nAdop++; else sinAdoptar.push(e.text);
+    (e.conceptos||[]).forEach(function(c){
+      nC++; nQ += (c.preguntas||[]).length; nA += (c.autores||[]).length;
+      (c.procs||[]).forEach(function(pc){
+        nP++; if(!pc.preguntaId) pSinQ++;
+        (pc.herrs||[]).forEach(function(h){
+          nH++; var d = (h.prods||[]).length; nD += d; if(!d) hSinD++;
+        });
+      });
+    });
+  });
+  var conRes = oes.filter(function(o){ return String(o.res||'').trim(); }).length;
+  var pyConOE = pys.filter(function(py){ return indiceEspecifico_(py.oeId) >= 0; }).length;
+  var ok = function(c){ return c ? '<span class="rsOk">✓</span>' : '<span class="rsNo">!</span>'; };
+  var fila = function(paso, nombre, bien, texto, aviso){
+    return '<div class="rsFila"><span class="rsPaso">'+paso+'</span>'+ok(bien)+
+           '<span class="rsNom">'+nombre+'</span><span class="rsTxt">'+texto+
+           (aviso ? '<span class="rsAviso">'+aviso+'</span>' : '')+'</span></div>';
+  };
+  var pl = function(n, s, p){ return n + ' ' + (n === 1 ? s : p); };
+
+  var h = '<div class="rsBox"><div class="rsTit">Qué aporta cada paso a este canvas</div>';
+  h += fila(1, 'Objetivos', canvasExp.og && oes.length && conRes === oes.length,
+       (canvasExp.og ? 'Objetivo general' + (canvasExp.rg ? ' con su resultado' : '') : 'Sin objetivo general') +
+       ' · ' + pl(oes.length,'objetivo específico','objetivos específicos') + ', ' + conRes + ' con resultado',
+       !canvasExp.rg || conRes < oes.length ? 'Falta algún resultado esperado.' : '');
+  h += fila(2, 'Programa', !!String(canvasExp.programa||'').trim(),
+       String(canvasExp.programa||'').trim() ? esc(canvasExp.programa) : 'Sin programa');
+  h += fila(3, 'Proyectos', pys.length && pyConOE === pys.length,
+       pl(pys.length,'proyecto','proyectos') + ', ' + pyConOE + (pyConOE === 1 ? ' asociado' : ' asociados') + ' a un objetivo específico',
+       pyConOE < pys.length ? 'Hay proyectos sin objetivo específico.' : '');
+  h += fila(4, 'Enfoques y etapas', nE && !sinAdoptar.length,
+       pl(nAdop,'enfoque','enfoques') + ' en el canvas · ' + pl(nC,'etapa','etapas'),
+       sinAdoptar.length ? pl(sinAdoptar.length,'enfoque queda','enfoques quedan') + ' fuera porque no está asignado a un proyecto: «' +
+         sinAdoptar.map(esc).join('», «') + '». Asígnalo en el paso 4 si debe entrar.' : '');
+  h += fila(5, 'Preguntas y autores', nQ && nA,
+       pl(nQ,'pregunta','preguntas') + ' · ' + pl(nA,'autor','autores'));
+  h += fila(6, 'Procedimientos, herramientas y productos', nP && !pSinQ && !hSinD,
+       pl(nP,'procedimiento','procedimientos') + ' · ' + pl(nH,'herramienta','herramientas') + ' · ' + pl(nD,'producto','productos'),
+       (pSinQ ? pl(pSinQ,'procedimiento no está enlazado','procedimientos no están enlazados') + ' a una pregunta. ' : '') +
+       (hSinD ? pl(hSinD,'herramienta no tiene','herramientas no tienen') + ' producto.' : ''));
+  return h + '</div>';
+}
+
 function renderCanvasFinal_(){
   var box = document.getElementById('cv-final');
   if(!box) return;
@@ -1563,7 +1639,7 @@ function renderCanvasFinal_(){
       'Construye la red y define objetivos y proyectos en los pasos anteriores.</p></div>';
     return;
   }
-  var h = '<div class="cvf-wrap"><table class="cvf"><thead><tr>';
+  var h = resumenCanvas_() + '<div class="cvf-wrap"><table class="cvf"><thead><tr>';
   CANVAS_COLS.forEach(function(c){ h += '<th>'+esc(c[0])+'</th>'; });
   h += '</tr></thead><tbody>';
 
@@ -2268,7 +2344,8 @@ function filasEjemploCanvas_(){
     var base = { og:C.og, rg:C.rg, oe:oe[0], re:oe[1], prog:C.programa,
                  proy:e.proy || '', enf:e.t };
     (e.c||[]).forEach(function(c){
-      var fc = Object.assign({}, base, { con:c.t });
+      var fc = Object.assign({}, base, { con:c.t,
+        aut:(c.a||[]).join(' · '), preg:(c.q||[]).join(' · ') });
       (c.p||[]).forEach(function(pc){
         var fp = Object.assign({}, fc, { proc:pc.t });
         (pc.h||[]).forEach(function(hh){
@@ -4606,7 +4683,10 @@ function switchView(view, desdePaso){
     pasoActual = view === 'network' ? 4 : (view === 'table' ? 5 : 1);
     if(view === 'network') nivelRed = 2;
   }
-  if(view === 'canvas') mostrarBloquesCanvas_();
+  /* Al entrar a cualquier bloque del canvas se rearma todo con lo último de
+     la red: antes la tabla del paso 7 solo se reconstruía al editar los
+     pasos 1 a 3, y lo agregado en los pasos 4 a 6 no aparecía. */
+  if(view === 'canvas'){ mostrarBloquesCanvas_(); renderCanvas(); }
   ajustarAncho_();
   renderFases();
 }
