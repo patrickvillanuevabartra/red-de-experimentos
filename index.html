@@ -223,14 +223,18 @@
 
   /* ── Navegador de pasos ──────────────────────────────────────────────
      Antes eran cuatro cajas de color apiladas en rejilla: ocupaban 444px
-     y dejaban la última fila con dos tercios vacíos. Ahora es una sola
-     franja; el color se queda en el filete de cada grupo y en la píldora
-     activa, que es donde de verdad informa. */
-  .fases-rail{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:flex-start;}
-  .fases-rail .fase-caja{background:none;padding:0;border-radius:0;
-                         border-top:2px solid currentColor;padding-top:7px;}
+     y dejaban la última fila con dos tercios vacíos. */
+  /* Cada grupo es un panel con su tinte y su borde, como en Planteamiento
+     Investigativo, pero los cuatro en una sola fila para no robar alto. El
+     grupo del paso actual se marca con su color y una sombra suave. */
+  .fases-rail{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;}
+  .fases-rail .fase-caja{padding:10px 12px 12px;border-radius:11px;border:1px solid var(--fl,#e3e0d8);
+                         transition:box-shadow .2s ease,border-color .2s ease;}
+  .fases-rail .g-coral{--fl:#f0d5c8;} .fases-rail .g-amber{--fl:#ecdcb6;}
+  .fases-rail .g-blue{--fl:#d3dceb;}  .fases-rail .g-teal{--fl:#cfe2df;}
+  .fases-rail .fase-caja.fase-actual{border-color:currentColor;box-shadow:0 4px 16px rgba(28,42,51,.10);}
   .fases-rail .fase-rot{margin-bottom:7px;font-size:11px;letter-spacing:.09em;}
-  .fases-rail .fase-punto{display:none;}
+  .fases-rail .fase-punto{width:7px;height:7px;}
   .fases-rail .pill{padding:4px 11px 4px 4px;font-size:14px;}
   .fases-rail .pill-n{width:21px;height:21px;font-size:12px;}
   .fases-rail .pill-t{white-space:nowrap;}
@@ -4763,7 +4767,8 @@ function renderFases(){
   h += '</div><div class="fases-rail">';
 
   GRUPOS.forEach(function(g){
-    h += '<div class="fase-caja '+g.tono+'">'+
+    var aqui = g.pasos.some(function(p){ return p.n === pasoActual; });
+    h += '<div class="fase-caja '+g.tono+(aqui?' fase-actual':'')+'">'+
            '<div class="fase-rot"><span class="fase-punto"></span>'+esc(g.rot)+'</div>'+
            '<div class="fase-pills">';
     g.pasos.forEach(function(p){
