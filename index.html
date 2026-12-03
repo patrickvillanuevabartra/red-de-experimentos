@@ -269,10 +269,13 @@
   .rsTxt{flex:1;color:#42504a;}
   .rsAviso{display:block;color:#9a3b2c;font-size:13px;margin-top:2px;}
   @media(max-width:700px){ .rsNom{flex-basis:100%;} .rsFila{flex-wrap:wrap;} }
-  .cvf-wrap{overflow:auto;max-height:520px;border:1px solid var(--line);border-radius:4px;background:#fff;}
+  .cvf-wrap{overflow:auto;max-height:75vh;border:1px solid var(--line);border-radius:4px;background:#fff;}
   .cvf{border-collapse:collapse;font-size:13.5px;min-width:1500px;}
-  .cvf th{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;font-weight:500;
-          font-size:12.5px;padding:8px 9px;text-align:left;white-space:nowrap;}
+  /* Colores suaves: la tabla se lee largo rato, así que nada de fondos
+     saturados. El color de cada objetivo queda como filete y tinte pálido. */
+  .cvf th{position:sticky;top:0;z-index:2;background:#eef1ee;color:#33413b;font-weight:600;
+          font-size:12.5px;padding:9px 9px;text-align:left;white-space:nowrap;
+          box-shadow:inset 0 -1px 0 #d9dfd9;}
   .cvf td{border-bottom:1px solid #eceae4;border-right:1px solid #f2f0ea;padding:6px 9px;
           vertical-align:top;line-height:1.4;min-width:120px;max-width:230px;}
   .cvf tbody tr:hover td{background:#fafbf9;}
@@ -283,14 +286,20 @@
   .cvf tbody tr:hover td:nth-child(-n+6){background:#f0eef7;}
   /* Bloques del canvas: una franja de color por objetivo (OG, OE1, OE2…),
      los mismos colores que en la red semántica. */
-  .cvf tr.cvf-g td{background:var(--g)!important;color:#fff;padding:0;border:none;}
+  .cvf tr.cvf-g td{background:var(--gf)!important;color:var(--gt);padding:0;border:none;
+          border-left:6px solid var(--g)!important;border-top:1px solid #e3e7e1;border-bottom:1px solid #e3e7e1;}
   .cvf tr.cvf-g td > div{position:sticky;left:0;display:inline-block;max-width:900px;
           padding:11px 14px;font-size:15.5px;line-height:1.4;}
-  .cvf tr.cvf-g b{display:inline-block;background:rgba(255,255,255,.22);border-radius:4px;
-          padding:2px 9px;margin-right:9px;letter-spacing:.05em;}
-  .cvf tr.cvf-g span{display:block;font-size:13.5px;opacity:.92;margin-top:4px;}
+  .cvf tr.cvf-g b{display:inline-block;background:#fff;border:1px solid var(--g);color:var(--g);border-radius:4px;
+          padding:2px 9px;margin-right:9px;letter-spacing:.05em;font-size:13.5px;}
+  .cvf tr.cvf-g span{display:block;font-size:13.5px;color:#5f6b66;margin-top:4px;}
   .cvf tr.cvf-gsep td{height:14px;padding:0;border:none;background:#fff!important;}
-  .cvf tr.cvf-fila td:first-child{border-left:8px solid var(--g);}
+  .cvf tr.cvf-fila td:first-child{border-left:4px solid var(--g);}
+  .cvf .cvf-na{color:#9aa39e;font-style:italic;font-size:12.5px;}
+  .cvf-ir{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 8px;font-size:13.5px;color:#5f6b66;}
+  .cvf-ir button{background:#fff;border:1px solid var(--g);color:var(--g);border-radius:99px;
+          padding:3px 12px;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;}
+  .cvf-ir button:hover{background:var(--gf);}
   /* Las columnas del objetivo que manda en el bloque se resaltan con su color */
   .cvf tr.cvf-og td:nth-child(-n+2),
   .cvf tr.cvf-oe td:nth-child(3), .cvf tr.cvf-oe td:nth-child(4){background:var(--gf)!important;color:var(--gt);font-weight:600;}
@@ -1577,6 +1586,13 @@ function filasCanvas_(){
   return filas;
 }
 
+function irBloqueCanvas_(id){
+  var w = document.getElementById('cvfWrap'), r = document.getElementById('cvfg-' + id);
+  if(!w || !r) return;
+  var cab = w.querySelector('thead');
+  w.scrollTo({ top: r.offsetTop - (cab ? cab.offsetHeight : 0), behavior:'smooth' });
+}
+
 /* De dónde sale el canvas: lo que aporta cada paso y lo que quedó fuera */
 function resumenCanvas_(){
   var oes = canvasExp.especificos || [], pys = canvasExp.proyectos || [];
@@ -1639,7 +1655,19 @@ function renderCanvasFinal_(){
       'Construye la red y define objetivos y proyectos en los pasos anteriores.</p></div>';
     return;
   }
-  var h = resumenCanvas_() + '<div class="cvf-wrap"><table class="cvf"><thead><tr>';
+  /* Botones para saltar a cada bloque: con el OG primero, los objetivos
+     específicos quedaban fuera de la vista y parecía que no estaban. */
+  var vistos = {}, ir = '';
+  filas.forEach(function(f){
+    if(vistos[f._g]) return; vistos[f._g] = 1;
+    var o = objetivoPorId_(f._g);
+    var cg = o ? colorRed_(o.id, PALETA_CLARA) : PALETA_CLARA.redes.suelta;
+    var et = f._g === OBJ_GENERAL ? 'OG' : (o ? o.sigla : 'Sin OE');
+    ir += '<button type="button" style="--g:'+cg.linea+';--gf:'+cg.fondo+'" '+
+          'onclick="irBloqueCanvas_(\''+esc(String(f._g||'suelta'))+'\')">'+esc(et)+'</button>';
+  });
+  var h = resumenCanvas_() + '<div class="cvf-ir">Ir a:'+ir+'</div>'+
+          '<div class="cvf-wrap" id="cvfWrap"><table class="cvf"><thead><tr>';
   CANVAS_COLS.forEach(function(c){ h += '<th>'+esc(c[0])+'</th>'; });
   h += '</tr></thead><tbody>';
 
@@ -1661,7 +1689,7 @@ function renderCanvasFinal_(){
         det = 'Asocia cada proyecto a un objetivo específico en el paso 3.';
       }
       if(grupoAct !== null) h += '<tr class="cvf-gsep"><td colspan="'+CANVAS_COLS.length+'"></td></tr>';
-      h += '<tr class="cvf-g" style="--g:'+cg.linea+'"><td colspan="'+CANVAS_COLS.length+'"><div>'+
+      h += '<tr class="cvf-g" id="cvfg-'+esc(String(f._g||'suelta'))+'" style="--g:'+cg.linea+';--gf:'+cg.fondo+';--gt:'+cg.texto+'"><td colspan="'+CANVAS_COLS.length+'"><div>'+
            '<b>'+esc(tit)+'</b>'+(o && o.texto ? esc(o.texto) : '')+'<span>'+esc(det)+'</span></div></td></tr>';
       grupoAct = f._g;
       previo = {};   // en cada bloque se vuelve a escribir todo arriba
@@ -1670,11 +1698,16 @@ function renderCanvasFinal_(){
     var tipo = f._g === OBJ_GENERAL ? ' cvf-og' : (objetivoPorId_(f._g) ? ' cvf-oe' : '');
     h += '<tr class="cvf-fila'+tipo+'" style="--g:'+cgf.linea+';--gf:'+cgf.fondo+';--gt:'+cgf.texto+'">';
     var corta = false;   // en cuanto una celda cambia, las siguientes se reimprimen
+    /* En el bloque del OG, objetivo específico, resultado y proyecto no
+       aplican: se dice, para que no parezcan datos que faltan. */
+    var NA = '\u0000na';
     CANVAS_COLS.forEach(function(c){
       var k = c[1], v = f[k] || '';
+      if(!v && f._g === OBJ_GENERAL && (k === 'oe' || k === 're' || k === 'proy')) v = NA;
       var repetida = !corta && v !== '' && v === previo[k];
       if(!repetida && v !== previo[k]) corta = true;
-      h += '<td class="'+(repetida?'cvf-rep':'')+'">'+(repetida ? '' : esc(v))+'</td>';
+      var txt = v === NA ? '<span class="cvf-na">no aplica · nivel programa</span>' : esc(v);
+      h += '<td class="'+(repetida?'cvf-rep':'')+'">'+(repetida ? '' : txt)+'</td>';
       previo[k] = v;
     });
     h += '</tr>';
